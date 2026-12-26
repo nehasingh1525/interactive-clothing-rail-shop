@@ -1,0 +1,91 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #faf9f6;
+  --foreground: #141413;
+  --card: #ffffff;
+  --card-foreground: #141413;
+  --popover: #ffffff;
+  --popover-foreground: #141413;
+  --primary: #141413;
+  --primary-foreground: #faf9f6;
+  --secondary: #efece6;
+  --secondary-foreground: #1c1b19;
+  --muted: #f2efe9;
+  --muted-foreground: #6c6a65;
+  --accent: #e8e4dc;
+  --accent-foreground: #141413;
+  --destructive: #b91c1c;
+  --destructive-foreground: #faf9f6;
+  --border: #e4e0d8;
+  --input: #dcd7ce;
+  --ring: #141413;
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: #0e0e0d;
+  --foreground: #f4f2ed;
+  --card: #161614;
+  --card-foreground: #f4f2ed;
+  --popover: #161614;
+  --popover-foreground: #f4f2ed;
+  --primary: #f4f2ed;
+  --primary-foreground: #0e0e0d;
+  --secondary: #201f1c;
+  --secondary-foreground: #f4f2ed;
+  --muted: #1b1a18;
+  --muted-foreground: #9b9890;
+  --accent: #252420;
+  --accent-foreground: #f4f2ed;
+  --destructive: #dc2626;
+  --destructive-foreground: #faf9f6;
+  --border: #2a2925;
+  --input: #31302b;
+  --ring: #f4f2ed;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased selection:bg-foreground selection:text-background;
+  }
+}
