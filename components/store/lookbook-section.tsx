@@ -1,8 +1,16 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "motion/react";
 import { Layers, Palette, ShoppingBag, Sparkles } from "lucide-react";
 import ClothingRailHero, { type GarmentKind, type RailGarment } from "@/components/ui/product-rail-gallery";
+import {
+  APPLE_EASE,
+  BlurTextReveal,
+  FadeReveal,
+  ParallaxBand,
+  SpotlightCard,
+} from "@/components/ui/motion-primitives";
 import { getProductById, LOOKBOOK_CAPSULES, type SizeOption } from "@/lib/catalog";
 import { useStore } from "@/components/store/store-context";
 
@@ -45,13 +53,13 @@ export function LookbookSection() {
       {/* Curated 3-piece capsules */}
       <section id="capsules" className="border-y border-border/70 bg-muted/35 py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <FadeReveal className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
                 Curated Capsules
               </p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                Three-piece uniform edits
+                <BlurTextReveal text="Three-piece uniform edits" />
               </h2>
               <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
                 Coordinated silhouettes designed to layer together cleanly. Pick your size and add a full capsule in one click.
@@ -75,87 +83,96 @@ export function LookbookSection() {
                 </button>
               ))}
             </div>
-          </div>
+          </FadeReveal>
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-3">
-            {LOOKBOOK_CAPSULES.map((capsule) => {
-              const items = capsule.itemIds
-                .map((id) => getProductById(id))
-                .filter((p): p is NonNullable<typeof p> => Boolean(p));
-              const total = items.reduce((sum, p) => sum + p.price, 0);
+          <ParallaxBand offset={14} className="mt-8">
+            <div className="grid gap-6 lg:grid-cols-3">
+              {LOOKBOOK_CAPSULES.map((capsule, idx) => {
+                const items = capsule.itemIds
+                  .map((id) => getProductById(id))
+                  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+                const total = items.reduce((sum, p) => sum + p.price, 0);
 
-              return (
-                <article
-                  key={capsule.id}
-                  className="flex flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-xs transition-all hover:border-foreground/25"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-[11px] font-medium text-secondary-foreground">
-                        <Layers className="size-3" />
-                        {capsule.subtitle}
-                      </span>
-                      <span className="font-mono text-xs font-semibold text-muted-foreground">
-                        ${total}
-                      </span>
-                    </div>
+                return (
+                  <motion.article
+                    key={capsule.id}
+                    initial={{ opacity: 0, y: 24 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-40px" }}
+                    transition={{ duration: 0.55, delay: idx * 0.08, ease: APPLE_EASE }}
+                    className="flex flex-col"
+                  >
+                    <SpotlightCard className="flex flex-1 flex-col justify-between rounded-3xl border border-border bg-card p-6 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg">
+                      <div className="relative z-10">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-[11px] font-medium text-secondary-foreground">
+                            <Layers className="size-3" />
+                            {capsule.subtitle}
+                          </span>
+                          <span className="font-mono text-xs font-semibold text-muted-foreground">
+                            ${total}
+                          </span>
+                        </div>
 
-                    <h3 className="mt-4 text-xl font-semibold tracking-tight">{capsule.title}</h3>
-                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                      {capsule.description}
-                    </p>
+                        <h3 className="mt-4 text-xl font-semibold tracking-tight">{capsule.title}</h3>
+                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                          {capsule.description}
+                        </p>
 
-                    <div className="mt-5 grid grid-cols-3 gap-2.5">
-                      {items.map((item) => (
-                        <button
-                          key={item.id}
+                        <div className="mt-5 grid grid-cols-3 gap-2.5">
+                          {items.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setActiveProduct(item)}
+                              className="group flex flex-col items-center rounded-2xl border border-border/70 bg-muted/45 p-2.5 text-center transition-all hover:border-foreground/30 hover:bg-muted/70"
+                            >
+                              <div className="relative aspect-[200/260] w-full">
+                                {item.image && (
+                                  <img
+                                    src={item.image}
+                                    alt={item.name}
+                                    className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
+                                  />
+                                )}
+                              </div>
+                              <span className="mt-1.5 line-clamp-1 text-[11px] font-medium">
+                                {item.name.split(" · ")[0]}
+                              </span>
+                              <span className="font-mono text-[10px] text-muted-foreground">
+                                ${item.price}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="relative z-10 mt-6 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {capsule.discountLabel}
+                        </span>
+                        <motion.button
                           type="button"
-                          onClick={() => setActiveProduct(item)}
-                          className="group flex flex-col items-center rounded-2xl border border-border/70 bg-muted/45 p-2.5 text-center transition-colors hover:border-foreground/30"
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => addManyToCart(capsule.itemIds, capsuleSize)}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-xs font-medium text-background"
                         >
-                          <div className="relative aspect-[200/260] w-full">
-                            {item.image && (
-                              <img
-                                src={item.image}
-                                alt={item.name}
-                                className="size-full object-contain transition-transform duration-300 group-hover:scale-105"
-                              />
-                            )}
-                          </div>
-                          <span className="mt-1.5 line-clamp-1 text-[11px] font-medium">
-                            {item.name.split(" · ")[0]}
-                          </span>
-                          <span className="font-mono text-[10px] text-muted-foreground">
-                            ${item.price}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex items-center justify-between gap-3 border-t border-border/70 pt-4">
-                    <span className="text-[11px] font-medium text-muted-foreground">
-                      {capsule.discountLabel}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => addManyToCart(capsule.itemIds, capsuleSize)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-xs font-medium text-background transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                    >
-                      <ShoppingBag className="size-3.5" />
-                      Add look ({capsuleSize})
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                          <ShoppingBag className="size-3.5" />
+                          Add look ({capsuleSize})
+                        </motion.button>
+                      </div>
+                    </SpotlightCard>
+                  </motion.article>
+                );
+              })}
+            </div>
+          </ParallaxBand>
         </div>
       </section>
 
-      {/* Bespoke Garment Dye Studio powered by the rail's built-in vector art */}
+      {/* Bespoke Garment Dye Studio */}
       <section id="studio" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-3xl border border-border bg-card">
+        <FadeReveal className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
           <div className="flex flex-col justify-between gap-6 border-b border-border/80 p-6 sm:p-8 lg:flex-row lg:items-center">
             <div>
               <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
@@ -163,7 +180,7 @@ export function LookbookSection() {
                 Atelier Bespoke Dye Lab
               </p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                Preview custom dye lots on the rail
+                <BlurTextReveal text="Preview custom dye lots on the rail" />
               </h2>
               <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
                 Test custom pigment batches across all six architectural blocks—complete with procedural knit textures, ribbing, and cedar wood or matte hangers.
@@ -173,9 +190,10 @@ export function LookbookSection() {
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
                 {PALETTE_SWATCHES.map((swatch) => (
-                  <button
+                  <motion.button
                     key={swatch.name}
                     type="button"
+                    whileTap={{ scale: 0.9 }}
                     onClick={() => setCustomColor(swatch)}
                     aria-label={`Select dye color ${swatch.name}`}
                     className={`size-7 rounded-full border transition-transform ${
@@ -229,7 +247,7 @@ export function LookbookSection() {
               </button>
             )}
           />
-        </div>
+        </FadeReveal>
       </section>
     </>
   );

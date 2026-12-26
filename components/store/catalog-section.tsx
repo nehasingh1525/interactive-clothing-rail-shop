@@ -1,8 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpDown, Eye, Heart, Plus, Star } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpDown, Check, Eye, Heart, Plus, Star } from "lucide-react";
 import {
+  APPLE_EASE,
+  BlurTextReveal,
+  FadeReveal,
+  SpotlightCard,
+} from "@/components/ui/motion-primitives";
+import {
+  getProductSwatches,
   STORE_PRODUCTS,
   type ProductCategory,
   type SizeOption,
@@ -21,162 +29,267 @@ const CATEGORIES: Array<"All" | ProductCategory> = [
   "Hoodies",
 ];
 
-function ProductCard({ product }: { product: StoreProduct }) {
+function ProductCard({ product, index }: { product: StoreProduct; index: number }) {
   const { addToCart, toggleWishlist, isWishlisted, setActiveProduct } = useStore();
+  const [selectedVariant, setSelectedVariant] = React.useState<StoreProduct>(product);
   const [hovered, setHovered] = React.useState(false);
-  const saved = isWishlisted(product.id);
+  const [addedSize, setAddedSize] = React.useState<SizeOption | null>(null);
+  const [heartPulse, setHeartPulse] = React.useState(false);
+
+  React.useEffect(() => {
+    setSelectedVariant(product);
+  }, [product]);
+
+  const swatches = React.useMemo(() => getProductSwatches(product), [product]);
+  const saved = isWishlisted(selectedVariant.id);
+
+  const handleQuickAdd = (sz: SizeOption) => {
+    addToCart(selectedVariant.id, sz);
+    setAddedSize(sz);
+    window.setTimeout(() => setAddedSize(null), 1100);
+  };
+
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toggleWishlist(selectedVariant.id);
+    setHeartPulse(true);
+    window.setTimeout(() => setHeartPulse(false), 500);
+  };
 
   return (
-    <article
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/25 hover:shadow-lg"
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.5, delay: (index % 4) * 0.06, ease: APPLE_EASE }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      className="group relative flex flex-col"
     >
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted/55 p-4">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 30%, color-mix(in oklab, var(--color-foreground) 5%, transparent), transparent 70%)",
-          }}
-        />
+      <SpotlightCard className="flex flex-1 flex-col rounded-2xl border border-border/80 bg-card transition-all duration-300 hover:-translate-y-1 hover:border-foreground/25 hover:shadow-[0_20px_50px_-24px_rgba(0,0,0,0.22)]">
+        {/* Media stage */}
+        <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted/45 p-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-500 group-hover:opacity-100"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 28%, color-mix(in oklab, var(--color-foreground) 6%, transparent), transparent 72%)",
+            }}
+          />
 
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          {product.badge ? (
-            <span className="rounded-full bg-foreground px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-background uppercase">
-              {product.badge}
-            </span>
-          ) : (
-            <span className="rounded-full border border-border bg-background/80 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-              {product.weight}
-            </span>
-          )}
+          {/* Top badges + wishlist heart burst */}
+          <div className="relative z-20 flex items-center justify-between gap-2">
+            {selectedVariant.badge ? (
+              <span className="rounded-full bg-foreground px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-background uppercase">
+                {selectedVariant.badge}
+              </span>
+            ) : (
+              <span className="rounded-full border border-border bg-background/85 px-2.5 py-0.5 font-mono text-[10px] text-muted-foreground backdrop-blur-sm">
+                {selectedVariant.weight}
+              </span>
+            )}
 
+            <div className="flex items-center gap-1.5">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.85 }}
+                onClick={() => setActiveProduct(selectedVariant)}
+                aria-label={`Quick view ${selectedVariant.name}`}
+                className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-background/85 text-muted-foreground opacity-0 backdrop-blur-md transition-all duration-200 hover:border-foreground/40 hover:text-foreground group-hover:opacity-100"
+              >
+                <Eye className="size-3.5" />
+              </motion.button>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.82 }}
+                animate={heartPulse ? { scale: [1, 1.28, 0.94, 1] } : { scale: 1 }}
+                transition={{ duration: 0.38 }}
+                onClick={handleWishlist}
+                aria-label={
+                  saved
+                    ? `Remove ${selectedVariant.name} from wishlist`
+                    : `Save ${selectedVariant.name} to wishlist`
+                }
+                className={`relative inline-flex size-8 items-center justify-center rounded-full border backdrop-blur-md transition-colors ${
+                  saved
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-background/85 text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+                }`}
+              >
+                <Heart className={`size-3.5 transition-transform ${saved ? "fill-current" : ""}`} />
+                {heartPulse && saved && (
+                  <motion.span
+                    initial={{ scale: 0.8, opacity: 0.8 }}
+                    animate={{ scale: 1.9, opacity: 0 }}
+                    transition={{ duration: 0.45 }}
+                    className="pointer-events-none absolute inset-0 rounded-full border border-foreground"
+                  />
+                )}
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Front / Back animated image swap */}
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleWishlist(product.id);
-            }}
-            aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-            className={`inline-flex size-8 items-center justify-center rounded-full border backdrop-blur-sm transition-colors ${
-              saved
-                ? "border-foreground bg-foreground text-background"
-                : "border-border bg-background/80 text-muted-foreground hover:text-foreground"
-            }`}
+            onClick={() => setActiveProduct(selectedVariant)}
+            className="relative mx-auto mt-1 block h-[78%] w-full cursor-pointer text-left focus-visible:outline-none"
+            aria-label={`Inspect ${selectedVariant.name}`}
           >
-            <Heart className={`size-3.5 ${saved ? "fill-current" : ""}`} />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={selectedVariant.id}
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.28, ease: APPLE_EASE }}
+                className="relative size-full"
+              >
+                {selectedVariant.image && (
+                  <>
+                    <img
+                      src={selectedVariant.image}
+                      alt={selectedVariant.name}
+                      className={`absolute inset-0 size-full object-contain object-center transition-all duration-500 ease-out ${
+                        hovered && selectedVariant.backImage
+                          ? "scale-95 opacity-0"
+                          : "scale-100 opacity-100 group-hover:scale-[1.03]"
+                      }`}
+                    />
+                    {selectedVariant.backImage && (
+                      <img
+                        src={selectedVariant.backImage}
+                        alt={`${selectedVariant.name} back view`}
+                        className={`absolute inset-0 size-full object-contain object-center transition-all duration-500 ease-out ${
+                          hovered ? "scale-[1.04] opacity-100" : "scale-95 opacity-0"
+                        }`}
+                      />
+                    )}
+                  </>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </button>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveProduct(product)}
-          className="relative mx-auto mt-2 block h-[78%] w-full cursor-pointer text-left focus-visible:outline-none"
-          aria-label={`Inspect ${product.name}`}
-        >
-          {product.image && (
-            <>
-              <img
-                src={product.image}
-                alt={product.name}
-                className={`absolute inset-0 size-full object-contain object-center transition-all duration-500 ${
-                  hovered && product.backImage ? "scale-95 opacity-0" : "scale-100 opacity-100"
-                }`}
-              />
-              {product.backImage && (
-                <img
-                  src={product.backImage}
-                  alt={`${product.name} back view`}
-                  className={`absolute inset-0 size-full object-contain object-center transition-all duration-500 ${
-                    hovered ? "scale-105 opacity-100" : "scale-95 opacity-0"
-                  }`}
-                />
-              )}
-            </>
+          {/* Subtle Front/Back pill indicator */}
+          {selectedVariant.backImage && (
+            <span className="pointer-events-none absolute left-4 bottom-4 z-10 rounded-full border border-border/70 bg-background/80 px-2 py-0.5 font-mono text-[9px] uppercase tracking-widest text-muted-foreground opacity-80 backdrop-blur-sm transition-opacity group-hover:opacity-0">
+              {hovered ? "Back" : "Front"}
+            </span>
           )}
-        </button>
 
-        {/* Quick add size strip */}
-        <div className="absolute inset-x-3 bottom-3 z-20 translate-y-2 rounded-xl border border-border/80 bg-background/95 p-2 opacity-0 shadow-md backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-          <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-            <span>Quick Add</span>
-            <button
-              type="button"
-              onClick={() => setActiveProduct(product)}
-              className="inline-flex items-center gap-1 text-foreground hover:underline"
-            >
-              <Eye className="size-3" />
-              Inspect
-            </button>
-          </div>
-          <div className="grid grid-cols-5 gap-1">
-            {(["XS", "S", "M", "L", "XL"] as SizeOption[]).map((sz) => {
-              const available = product.sizes.includes(sz);
-              return (
-                <button
-                  key={sz}
-                  type="button"
-                  disabled={!available}
-                  onClick={() => addToCart(product.id, sz)}
-                  className="inline-flex h-7 items-center justify-center rounded-md border border-border text-[11px] font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  {sz}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-        <div>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                {product.category} · {product.colorName}
-              </p>
+          {/* Quick-add size selector bar */}
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 translate-y-3 rounded-xl border border-border/90 bg-background/95 p-2 opacity-0 shadow-lg backdrop-blur-xl transition-all duration-300 ease-out group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100">
+            <div className="mb-1.5 flex items-center justify-between px-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+              <span>{addedSize ? `Added ${addedSize}` : "Quick Add Size"}</span>
               <button
                 type="button"
-                onClick={() => setActiveProduct(product)}
-                className="mt-0.5 text-left text-sm font-semibold tracking-tight hover:underline"
+                onClick={() => setActiveProduct(selectedVariant)}
+                className="inline-flex items-center gap-1 text-foreground hover:underline"
               >
-                {product.name}
+                <Eye className="size-3" />
+                Quick view
               </button>
             </div>
-            <span className="font-mono text-sm font-semibold">${product.price}</span>
+            <div className="grid grid-cols-5 gap-1">
+              {(["XS", "S", "M", "L", "XL"] as SizeOption[]).map((sz) => {
+                const available = selectedVariant.sizes.includes(sz);
+                const isAdded = addedSize === sz;
+                return (
+                  <motion.button
+                    key={sz}
+                    type="button"
+                    whileTap={available ? { scale: 0.9 } : undefined}
+                    disabled={!available}
+                    onClick={() => handleQuickAdd(sz)}
+                    className={`inline-flex h-7 items-center justify-center rounded-md border text-[11px] font-medium transition-colors ${
+                      isAdded
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border bg-card text-foreground hover:border-foreground hover:bg-foreground hover:text-background"
+                    } disabled:cursor-not-allowed disabled:opacity-35`}
+                  >
+                    {isAdded ? <Check className="size-3" /> : sz}
+                  </motion.button>
+                );
+              })}
+            </div>
           </div>
-
-          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-            {product.description}
-          </p>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border/60 pt-3">
-          <div className="flex items-center gap-2">
-            <span
-              className="size-3.5 rounded-full border border-foreground/20 shadow-inner"
-              style={{ backgroundColor: product.color }}
-              title={product.colorName}
-            />
-            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-              <Star className="size-3 fill-foreground text-foreground" />
-              {product.rating.toFixed(1)} ({product.reviewCount})
-            </span>
+        {/* Metadata & interactive color swatches */}
+        <div className="relative z-10 flex flex-1 flex-col justify-between gap-3 p-4">
+          <div>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                  {selectedVariant.category} · {selectedVariant.colorName}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveProduct(selectedVariant)}
+                  className="mt-0.5 text-left text-sm font-semibold tracking-tight hover:underline"
+                >
+                  {selectedVariant.name}
+                </button>
+              </div>
+              <span className="font-mono text-sm font-semibold">${selectedVariant.price}</span>
+            </div>
+
+            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+              {selectedVariant.description}
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => addToCart(product.id, product.sizes.includes("M") ? "M" : product.sizes[0])}
-            className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
-          >
-            <Plus className="size-3" />
-            Add
-          </button>
+          <div className="flex items-center justify-between border-t border-border/60 pt-3">
+            {/* Interactive Color Swatches */}
+            <div className="flex items-center gap-1.5" role="group" aria-label="Colorways">
+              {swatches.map((swatch) => {
+                const isSelected = swatch.id === selectedVariant.id;
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    onClick={() => setSelectedVariant(swatch)}
+                    title={swatch.colorName}
+                    aria-label={`Select colorway ${swatch.colorName}`}
+                    aria-pressed={isSelected}
+                    className={`relative size-4 rounded-full border transition-transform ${
+                      isSelected
+                        ? "scale-110 border-foreground ring-1 ring-foreground ring-offset-2 ring-offset-card"
+                        : "border-foreground/20 hover:scale-110"
+                    }`}
+                    style={{ backgroundColor: swatch.color }}
+                  />
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Star className="size-3 fill-foreground text-foreground" />
+                {selectedVariant.rating.toFixed(1)}
+              </span>
+
+              <button
+                type="button"
+                onClick={() =>
+                  handleQuickAdd(
+                    selectedVariant.sizes.includes("M") ? "M" : selectedVariant.sizes[0],
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium transition-colors hover:border-foreground hover:bg-foreground hover:text-background"
+              >
+                <Plus className="size-3" />
+                Add
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </article>
+      </SpotlightCard>
+    </motion.article>
   );
 }
 
@@ -206,21 +319,21 @@ export function CatalogSection() {
 
   return (
     <section id="collection" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="flex flex-col justify-between gap-6 border-b border-border pb-6 md:flex-row md:items-end">
+      <FadeReveal className="flex flex-col justify-between gap-6 border-b border-border pb-6 md:flex-row md:items-end">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
             Archive Collection · 10 Garments
           </p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            Everyday architectural silhouettes
+            <BlurTextReveal text="Everyday architectural silhouettes" />
           </h2>
           <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-            Hover any card to reveal the back drape, choose a size for instant bag addition, or click to inspect full fabric metrics.
+            Hover any card to reveal the back drape, switch color swatches live, choose a size for instant bag addition, or open Quick View.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs">
+          <label className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs">
             <ArrowUpDown className="size-3.5 text-muted-foreground" />
             <span className="text-muted-foreground">Sort:</span>
             <select
@@ -236,11 +349,12 @@ export function CatalogSection() {
             </select>
           </label>
         </div>
-      </div>
+      </FadeReveal>
 
       <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="relative flex flex-wrap gap-1.5">
           {CATEGORIES.map((cat) => {
+            const active = category === cat;
             const count =
               cat === "All"
                 ? STORE_PRODUCTS.length
@@ -250,14 +364,21 @@ export function CatalogSection() {
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  category === cat
-                    ? "bg-foreground text-background"
+                className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "text-background"
                     : "border border-border bg-card text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {cat}
-                <span className="font-mono text-[10px] opacity-70">{count}</span>
+                {active && (
+                  <motion.span
+                    layoutId="catalog-category-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-foreground"
+                  />
+                )}
+                <span className="relative z-10">{cat}</span>
+                <span className="relative z-10 font-mono text-[10px] opacity-75">{count}</span>
               </button>
             );
           })}
@@ -303,11 +424,14 @@ export function CatalogSection() {
           </button>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} />
+        <motion.div
+          layout
+          className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        >
+          {filtered.map((product, index) => (
+            <ProductCard key={product.id} product={product} index={index} />
           ))}
-        </div>
+        </motion.div>
       )}
     </section>
   );

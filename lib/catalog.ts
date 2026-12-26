@@ -308,3 +308,27 @@ export const SIZE_GUIDE_ROWS = [
 export function getProductById(id: string): StoreProduct | undefined {
   return STORE_PRODUCTS.find((item) => item.id === id);
 }
+
+/** Sibling colorways within the same category for interactive swatch switching. */
+export function getProductSwatches(product: StoreProduct): StoreProduct[] {
+  const peers = STORE_PRODUCTS.filter((item) => item.category === product.category);
+  return peers.length > 1 ? peers : [product];
+}
+
+/** Personalized bag cross-sells prioritizing complementary categories not yet in the cart. */
+export function getRecommendedProducts(cartProductIds: string[], limit = 3): StoreProduct[] {
+  const inBag = new Set(cartProductIds);
+  const bagCategories = new Set(
+    cartProductIds
+      .map((id) => getProductById(id)?.category)
+      .filter((c): c is ProductCategory => Boolean(c)),
+  );
+
+  const candidates = STORE_PRODUCTS.filter((p) => !inBag.has(p.id));
+  const prioritized = [
+    ...candidates.filter((p) => !bagCategories.has(p.category)),
+    ...candidates.filter((p) => bagCategories.has(p.category)),
+  ];
+
+  return prioritized.slice(0, limit);
+}

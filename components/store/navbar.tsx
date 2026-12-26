@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Heart, Menu, Moon, Search, ShoppingBag, Sparkles, Sun, X } from "lucide-react";
 import { BrandLogo } from "@/components/store/brand-logo";
+import { APPLE_EASE } from "@/components/ui/motion-primitives";
 import { useStore } from "@/components/store/store-context";
 
 const NAV_LINKS = [
@@ -78,14 +80,39 @@ export function StoreNavbar() {
             </kbd>
           </button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             onClick={toggleTheme}
-            className="inline-flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+            className="relative inline-flex size-9 items-center justify-center overflow-hidden rounded-full border border-border text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
-            {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
+            <AnimatePresence initial={false}>
+              {theme === "dark" ? (
+                <motion.span
+                  key="sun"
+                  initial={{ rotate: -65, scale: 0.6, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 65, scale: 0.6, opacity: 0 }}
+                  transition={{ duration: 0.18, ease: APPLE_EASE }}
+                  className="absolute inline-flex"
+                >
+                  <Sun className="size-4" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon"
+                  initial={{ rotate: 65, scale: 0.6, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: -65, scale: 0.6, opacity: 0 }}
+                  transition={{ duration: 0.18, ease: APPLE_EASE }}
+                  className="absolute inline-flex"
+                >
+                  <Moon className="size-4" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
 
           <button
             type="button"
@@ -101,10 +128,11 @@ export function StoreNavbar() {
             )}
           </button>
 
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={() => setCartOpen(true)}
-            className="relative inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-3.5 text-xs font-medium text-background transition-transform hover:scale-[1.02] active:scale-[0.98]"
+            className="relative inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-3.5 text-xs font-medium text-background shadow-xs transition-shadow hover:shadow-md"
             aria-label={`Shopping bag (${totalItems} items)`}
           >
             <ShoppingBag className="size-3.5" />
@@ -112,29 +140,34 @@ export function StoreNavbar() {
             <span className="flex min-w-4 items-center justify-center rounded-full bg-background/20 px-1.5 py-0.5 font-mono text-[10px]">
               {totalItems}
             </span>
-          </button>
+          </motion.button>
         </div>
       </div>
 
-      {mobileOpen && (
-        <nav
-          aria-label="Mobile navigation"
-          className="border-t border-border bg-background px-4 py-4 md:hidden"
-        >
-          <div className="flex flex-col gap-3">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </nav>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.nav
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            aria-label="Mobile navigation"
+            className="overflow-hidden border-t border-border bg-background px-4 md:hidden"
+          >
+            <div className="flex flex-col gap-3 py-4">
+              {NAV_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

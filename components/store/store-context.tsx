@@ -1,6 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { flushSync } from "react-dom";
+import { MotionConfig } from "motion/react";
+import { ScrollProgressBar } from "@/components/ui/motion-primitives";
 import { getProductById, STORE_PRODUCTS, type SizeOption, type StoreProduct } from "@/lib/catalog";
 
 export interface CartItem {
@@ -236,8 +239,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = React.useCallback(() => {
-    setTheme((prev) => (prev === "light" ? "dark" : "light"));
-  }, []);
+    const nextTheme = theme === "light" ? "dark" : "light";
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+
+    if (!doc.startViewTransition || reduced) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const root = document.documentElement;
+    root.classList.add("theme-transitioning");
+
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        root.classList.toggle("dark", nextTheme === "dark");
+        setTheme(nextTheme);
+      });
+    });
+
+    transition.finished
+      .finally(() => {
+        root.classList.remove("theme-transitioning");
+      })
+      .catch(() => {
+        root.classList.remove("theme-transitioning");
+      });
+  }, [theme]);
 
   const subtotal = React.useMemo(
     () =>
@@ -265,43 +295,46 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const promoLabel = promoCode ? PROMO_RATES[promoCode]?.label ?? null : null;
 
   return (
-    <StoreContext.Provider
-      value={{
-        cart,
-        wishlist,
-        promoCode,
-        promoLabel,
-        subtotal,
-        discount,
-        totalItems,
-        cartOpen,
-        wishlistOpen,
-        searchOpen,
-        checkoutOpen,
-        activeProduct,
-        theme,
-        toasts,
-        setCartOpen,
-        setWishlistOpen,
-        setSearchOpen,
-        setCheckoutOpen,
-        setActiveProduct,
-        toggleTheme,
-        addToCart,
-        addManyToCart,
-        updateQuantity,
-        removeFromCart,
-        clearCart,
-        toggleWishlist,
-        isWishlisted,
-        applyPromo,
-        removePromo,
-        notify,
-        dismissToast,
-      }}
-    >
-      {children}
-    </StoreContext.Provider>
+    <MotionConfig reducedMotion="user">
+      <ScrollProgressBar />
+      <StoreContext.Provider
+        value={{
+          cart,
+          wishlist,
+          promoCode,
+          promoLabel,
+          subtotal,
+          discount,
+          totalItems,
+          cartOpen,
+          wishlistOpen,
+          searchOpen,
+          checkoutOpen,
+          activeProduct,
+          theme,
+          toasts,
+          setCartOpen,
+          setWishlistOpen,
+          setSearchOpen,
+          setCheckoutOpen,
+          setActiveProduct,
+          toggleTheme,
+          addToCart,
+          addManyToCart,
+          updateQuantity,
+          removeFromCart,
+          clearCart,
+          toggleWishlist,
+          isWishlisted,
+          applyPromo,
+          removePromo,
+          notify,
+          dismissToast,
+        }}
+      >
+        {children}
+      </StoreContext.Provider>
+    </MotionConfig>
   );
 }
 

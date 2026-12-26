@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "motion/react";
 import { ArrowDownRight, Check, Heart, Pause, Play, ShoppingBag, SlidersHorizontal } from "lucide-react";
 import ClothingRailHero, { type RailGarment } from "@/components/ui/product-rail-gallery";
 import {
@@ -75,21 +76,23 @@ function RailDetailShopBar({
       </div>
 
       <div className="flex items-center gap-2">
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.97 }}
           onClick={() => {
             addToCart(product.id, size, 1, false);
             setJustAdded(true);
             window.setTimeout(() => setJustAdded(false), 1400);
           }}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-transform hover:scale-[1.01] active:scale-[0.99]"
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-transform hover:scale-[1.01]"
         >
           {justAdded ? <Check className="size-4" /> : <ShoppingBag className="size-4" />}
           {justAdded ? `Added (${size})` : `Add to bag · $${product.price}`}
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.88 }}
           onClick={() => toggleWishlist(product.id)}
           aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
           className={`inline-flex size-10 items-center justify-center rounded-full border transition-colors ${
@@ -99,7 +102,7 @@ function RailDetailShopBar({
           }`}
         >
           <Heart className={`size-4 ${saved ? "fill-current" : ""}`} />
-        </button>
+        </motion.button>
       </div>
     </div>
   );
@@ -121,25 +124,33 @@ export function HeroRailSection() {
   return (
     <section id="rail-hero" className="relative border-b border-border/70">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pt-5 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {RAIL_FILTERS.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setFilter(cat)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                filter === cat
-                  ? "bg-foreground text-background"
-                  : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+        <div className="relative flex flex-wrap items-center gap-1 rounded-full border border-border/80 bg-card/70 p-1 backdrop-blur-md">
+          {RAIL_FILTERS.map((cat) => {
+            const active = filter === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setFilter(cat)}
+                className={`relative rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
+                  active ? "text-background" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="hero-rail-filter-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-foreground"
+                  />
+                )}
+                <span className="relative z-10">{cat}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <div className="hidden items-center gap-1 rounded-full border border-border bg-card/70 px-2 py-1 sm:inline-flex">
+          <div className="hidden items-center gap-1 rounded-full border border-border bg-card/70 px-2 py-1 backdrop-blur-md sm:inline-flex">
             <SlidersHorizontal className="ml-1 size-3 text-muted-foreground" />
             <span className="px-1 text-[11px] text-muted-foreground">Hanger</span>
             {(["none", "wood", "matte"] as const).map((mode) => (
@@ -147,13 +158,18 @@ export function HeroRailSection() {
                 key={mode}
                 type="button"
                 onClick={() => setHanger(mode)}
-                className={`rounded-full px-2 py-0.5 text-[11px] capitalize transition-colors ${
-                  hanger === mode
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground"
+                className={`relative rounded-full px-2.5 py-0.5 text-[11px] capitalize transition-colors ${
+                  hanger === mode ? "text-background" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {mode}
+                {hanger === mode && (
+                  <motion.span
+                    layoutId="hero-hanger-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-foreground"
+                  />
+                )}
+                <span className="relative z-10">{mode}</span>
               </button>
             ))}
           </div>
@@ -161,7 +177,7 @@ export function HeroRailSection() {
           <button
             type="button"
             onClick={() => setAutoplay((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1.5 text-[11px] font-medium text-muted-foreground backdrop-blur-md transition-colors hover:text-foreground"
           >
             {autoplay ? <Pause className="size-3" /> : <Play className="size-3" />}
             {autoplay ? "Auto-turn on" : "Auto-turn off"}
@@ -184,7 +200,7 @@ export function HeroRailSection() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <a
               href="#collection"
-              className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-2.5 text-sm font-medium text-background shadow-sm transition-[transform,box-shadow] hover:-translate-y-px hover:shadow-md"
+              className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-2.5 text-sm font-medium text-background shadow-sm transition-shadow hover:shadow-md"
             >
               Shop the full edit
               <ArrowDownRight className="size-4" />

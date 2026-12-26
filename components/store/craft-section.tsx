@@ -1,4 +1,13 @@
+"use client";
+
+import { motion } from "motion/react";
 import { Award, Leaf, RefreshCw, ShieldCheck, Sparkles, Star } from "lucide-react";
+import {
+  APPLE_EASE,
+  BlurTextReveal,
+  FadeReveal,
+  SpotlightCard,
+} from "@/components/ui/motion-primitives";
 
 const PILLARS = [
   {
@@ -53,13 +62,13 @@ export function CraftSection() {
     <section id="craft" className="border-t border-border/70 bg-muted/25 py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-start">
-          <div>
+          <FadeReveal>
             <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
               <Award className="size-3.5" />
               Material Provenance
             </p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-              Engineered for weight, drape, and longevity.
+              <BlurTextReveal text="Engineered for weight, drape, and longevity." />
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
               We publish exact GSM fabric weights, stitch specs, and care instructions for every garment on the rail—no filler, no seasonal markup cycles.
@@ -79,33 +88,42 @@ export function CraftSection() {
                 <p className="mt-0.5 text-xs text-muted-foreground">Studio dispatch</p>
               </div>
             </div>
-          </div>
+          </FadeReveal>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            {PILLARS.map((pillar) => {
+            {PILLARS.map((pillar, idx) => {
               const Icon = pillar.icon;
               return (
-                <div
+                <motion.div
                   key={pillar.title}
-                  className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/25"
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.5, delay: idx * 0.06, ease: APPLE_EASE }}
                 >
-                  <span className="inline-flex size-9 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
-                    <Icon className="size-4" />
-                  </span>
-                  <h3 className="mt-3.5 text-sm font-semibold">{pillar.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                    {pillar.detail}
-                  </p>
-                </div>
+                  <SpotlightCard className="h-full rounded-2xl border border-border bg-card p-5 transition-colors hover:border-foreground/25">
+                    <span className="relative z-10 inline-flex size-9 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+                      <Icon className="size-4" />
+                    </span>
+                    <h3 className="relative z-10 mt-3.5 text-sm font-semibold">{pillar.title}</h3>
+                    <p className="relative z-10 mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                      {pillar.detail}
+                    </p>
+                  </SpotlightCard>
+                </motion.div>
               );
             })}
           </div>
         </div>
 
         <div className="mt-12 grid gap-4 md:grid-cols-3">
-          {REVIEWS.map((review) => (
-            <blockquote
+          {REVIEWS.map((review, idx) => (
+            <motion.blockquote
               key={review.author}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.5, delay: idx * 0.08, ease: APPLE_EASE }}
               className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5"
             >
               <div>
@@ -122,7 +140,7 @@ export function CraftSection() {
                 <span className="font-semibold text-foreground">{review.author}</span>
                 <span>{review.item}</span>
               </footer>
-            </blockquote>
+            </motion.blockquote>
           ))}
         </div>
       </div>
